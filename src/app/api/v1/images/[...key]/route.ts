@@ -6,7 +6,12 @@ import { notFound, route } from "@/server/http";
 
 type Context = { params: Promise<{ key: string[] }> };
 
-/** GET /api/v1/images/{key} — 로컬 스토리지 오브젝트 스트리밍 */
+/**
+ * GET /api/v1/images/{key} — 스토리지 오브젝트 스트리밍
+ *
+ * 로컬 드라이버, 그리고 `R2_PUBLIC_HOST` 없이 비공개 버킷을 쓰는 R2 드라이버가 이 라우트를 쓴다.
+ * 공개 커스텀 도메인을 붙인 R2 라면 이미지 URL 이 Cloudflare 를 직접 가리키므로 여기까지 오지 않는다.
+ */
 export const GET = route(async (_request: NextRequest, { params }: Context) => {
   await getApiUserId();
   const { key } = await params;

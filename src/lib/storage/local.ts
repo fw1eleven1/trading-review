@@ -1,11 +1,9 @@
-import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
 import fs from "node:fs/promises";
 import path from "node:path";
 
+import { PROXY_PREFIX } from "@/lib/storage/proxy-prefix";
 import type { StorageDriver, StoredObject } from "@/lib/storage/types";
-
-const PUBLIC_PREFIX = "/api/v1/images/";
 
 /**
  * 로컬 파일시스템 드라이버.
@@ -33,7 +31,7 @@ export class LocalStorageDriver implements StorageDriver {
     await fs.mkdir(path.dirname(target), { recursive: true });
     await fs.writeFile(target, body);
     await fs.writeFile(`${target}.meta`, contentType, "utf8");
-    return { key, url: `${PUBLIC_PREFIX}${key}` };
+    return { key, url: `${PROXY_PREFIX}${key}` };
   }
 
   async get(key: string): Promise<{ body: Buffer; contentType: string } | null> {
@@ -53,8 +51,8 @@ export class LocalStorageDriver implements StorageDriver {
   }
 
   keyFromUrl(url: string): string | null {
-    if (!url.startsWith(PUBLIC_PREFIX)) return null;
-    return url.slice(PUBLIC_PREFIX.length);
+    if (!url.startsWith(PROXY_PREFIX)) return null;
+    return url.slice(PROXY_PREFIX.length);
   }
 }
 
@@ -64,12 +62,4 @@ function guessContentType(filePath: string): string {
   if (ext === ".png") return "image/png";
   if (ext === ".jpg" || ext === ".jpeg") return "image/jpeg";
   return "application/octet-stream";
-}
-
-/** 내용 해시 기반 키 — 같은 이미지를 두 번 올려도 중복 저장되지 않는다. */
-export function buildObjectKey(body: Buffer, extension: string, at: Date): string {
-  const hash = createHash("sha256").update(body).digest("hex").slice(0, 32);
-  const yyyy = at.getUTCFullYear();
-  const mm = String(at.getUTCMonth() + 1).padStart(2, "0");
-  return `${yyyy}/${mm}/${hash}.${extension}`;
 }
