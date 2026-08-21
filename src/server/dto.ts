@@ -5,6 +5,13 @@ export interface TagDto {
   name: string;
 }
 
+export interface TickerDto {
+  id: string;
+  symbol: string;
+  /** 이 티커로 기록한 거래 수 */
+  usageCount: number;
+}
+
 export interface PositionDto {
   id: string;
   ticker: string;

@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, asc, count, desc, eq, gte, ilike, inArray, lt, type SQL } from "drizzle-orm";
+import { and, count, desc, eq, gte, ilike, inArray, lt, type SQL } from "drizzle-orm";
 
 import { db } from "@/db";
 import { positionTags, positions, tags, type PositionSide } from "@/db/schema";
@@ -14,6 +14,7 @@ import type {
 } from "@/lib/validation";
 import type { PaginatedDto, PositionDto } from "@/server/dto";
 import { badRequest, notFound } from "@/server/http";
+import { deleteUnreferencedImages } from "@/server/image-cleanup";
 import { toPositionDto, type PositionWithTags } from "@/server/serialize";
 
 /** 관계형 조회 시 함께 끌어올 태그 서브트리 */
@@ -208,6 +209,15 @@ export async function updatePosition(
     ? deriveClosedFields({ side, entryPrice, leverage, exitPrice, pnlAmount: pnlAmount! })
     : null;
 
+  // 교체되거나 떨어져 나간 이미지를 나중에 정리하려면 최종 값을 먼저 확정해야 한다.
+  // 종료를 해제하면 종료 이미지도 함께 떨어져 나간다.
+  const entryImageUrl = input.entryImageUrl === undefined ? existing.entryImageUrl : input.entryImageUrl;
+  const exitImageUrl = isClosed
+    ? input.exitImageUrl === undefined
+      ? existing.exitImageUrl
+      : input.exitImageUrl
+    : null;
+
   await db.transaction(async (tx) => {
     await tx
       .update(positions)
@@ -217,15 +227,11 @@ export async function updatePosition(
         leverage,
         entryPrice,
         entryAt,
-        entryImageUrl: input.entryImageUrl === undefined ? existing.entryImageUrl : input.entryImageUrl,
+        entryImageUrl,
         status: isClosed ? "CLOSED" : "OPEN",
         exitPrice,
         exitAt,
-        exitImageUrl: isClosed
-          ? input.exitImageUrl === undefined
-            ? existing.exitImageUrl
-            : input.exitImageUrl
-          : null,
+        exitImageUrl,
         pnlAmount: closed?.pnlAmount ?? null,
         pnlRate: closed?.pnlRate ?? null,
         result: closed?.result ?? null,
@@ -247,15 +253,28 @@ export async function updatePosition(
     }
   });
 
+  // 트랜잭션이 끝난 뒤에 부른다 — 행이 새 URL 로 갱신돼야 옛 이미지가 미참조로 잡힌다.
+  await deleteUnreferencedImages([
+    entryImageUrl === existing.entryImageUrl ? null : existing.entryImageUrl,
+    exitImageUrl === existing.exitImageUrl ? null : existing.exitImageUrl,
+  ]);
+
   return loadDto(positionId);
 }
 
 export async function deletePosition(userId: string, positionId: string): Promise<void> {
-  const deleted = await db
+  const [deleted] = await db
     .delete(positions)
     .where(and(eq(positions.id, positionId), eq(positions.userId, userId)))
-    .returning({ id: positions.id });
-  if (deleted.length === 0) throw notFound("포지션을 찾을 수 없습니다.");
+    .returning({
+      id: positions.id,
+      entryImageUrl: positions.entryImageUrl,
+      exitImageUrl: positions.exitImageUrl,
+    });
+  if (!deleted) throw notFound("포지션을 찾을 수 없습니다.");
+
+  // 행을 지운 뒤에 부른다 — 그래야 방금 지운 기록이 참조로 잡히지 않는다.
+  await deleteUnreferencedImages([deleted.entryImageUrl, deleted.exitImageUrl]);
 }
 
 export async function getPosition(userId: string, positionId: string): Promise<PositionDto> {
@@ -310,14 +329,4 @@ export async function listPositions(
     total: total.value,
     totalPages: Math.max(1, Math.ceil(total.value / query.limit)),
   };
-}
-
-/** 티커 자동완성용 — 사용자가 과거에 기록한 티커 목록 */
-export async function listTickers(userId: string): Promise<string[]> {
-  const rows = await db
-    .selectDistinct({ ticker: positions.ticker })
-    .from(positions)
-    .where(eq(positions.userId, userId))
-    .orderBy(asc(positions.ticker));
-  return rows.map((row) => row.ticker);
 }

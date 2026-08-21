@@ -10,7 +10,7 @@ import { cn } from "@/lib/cn";
 const LINKS = [
   { href: "/", label: "캘린더", Icon: CalendarIcon },
   { href: "/positions", label: "거래 목록", Icon: ListIcon },
-  { href: "/tags", label: "태그", Icon: TagIcon },
+  { href: "/tags", label: "티커·태그", Icon: TagIcon },
   { href: "/settings", label: "설정", Icon: SettingsIcon },
 ] as const;
 

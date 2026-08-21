@@ -9,9 +9,10 @@ import { formatMoney, formatRate } from "@/lib/format";
 import { sumPnl, sumRate } from "@/lib/pnl";
 import { listPositionsSchema } from "@/lib/validation";
 import { getCurrentUserId } from "@/server/current-user";
-import { listPositions, listTickers } from "@/server/positions";
+import { listPositions } from "@/server/positions";
 import { getSettings } from "@/server/settings";
 import { listTags } from "@/server/tags";
+import { listTickerSymbols } from "@/server/tickers";
 
 export const dynamic = "force-dynamic";
 
@@ -47,7 +48,7 @@ export default async function PositionsPage({ searchParams }: PageProps<"/positi
   const [result, tags, tickers, settings] = await Promise.all([
     listPositions(userId, query),
     listTags(userId),
-    listTickers(userId),
+    listTickerSymbols(userId),
     getSettings(),
   ]);
 

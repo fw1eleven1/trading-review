@@ -1,15 +1,15 @@
 import { PositionForm } from "@/components/position-form";
 import { PageHeader } from "@/components/ui";
 import { getCurrentUserId } from "@/server/current-user";
-import { listTickers } from "@/server/positions";
 import { getSettings } from "@/server/settings";
 import { listTags } from "@/server/tags";
+import { listTickerSymbols } from "@/server/tickers";
 
 export const dynamic = "force-dynamic";
 
 export default async function NewPositionPage() {
   const userId = await getCurrentUserId();
-  const [tags, tickers, settings] = await Promise.all([listTags(userId), listTickers(userId), getSettings()]);
+  const [tags, tickers, settings] = await Promise.all([listTags(userId), listTickerSymbols(userId), getSettings()]);
 
   return (
     <div>

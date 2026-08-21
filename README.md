@@ -71,6 +71,8 @@ pnpm dev            # http://localhost:3100
   월 누적 손익·종합 승률 요약, 월초부터의 누적 손익 곡선(일별 막대 + 누적 선).
 - **거래 목록** — 상태·결과·종목·태그·기간 필터와 페이지네이션.
 - **진입 근거 태그** — 다중 선택, 기록 화면에서 즉석 추가, 전용 관리 페이지.
+- **티커 프리셋** — 자주 거래하는 종목을 미리 등록해 두면 첫 거래 전부터 자동완성 후보로 뜹니다.
+  후보는 등록 목록과 실제 기록에 쓰인 티커의 합집합이라, 등록을 지워도 기존 기록은 그대로 남습니다.
 - **표시 설정** — 손익을 금액 중심(`amount`)으로 볼지 수익률만(`rate`) 볼지 선택. 쿠키에 저장되어 서버 렌더링 시점부터 반영되며, 브라우저 단위로 적용됩니다.
 
 ## API
@@ -85,7 +87,8 @@ pnpm dev            # http://localhost:3100
 | `GET` | `/dashboard/calendar` | 월별 캘린더 집계 |
 | `GET` / `POST` | `/tags` | 태그 목록 / 생성 |
 | `DELETE` | `/tags/{id}` | 태그 삭제 |
-| `GET` | `/tickers` | 티커 자동완성 후보 |
+| `GET` / `POST` | `/tickers` | 티커 자동완성 후보(등록 + 기록) / 등록 |
+| `DELETE` | `/tickers/{id}` | 티커 등록 해제 (기록은 유지) |
 | `POST` | `/images/upload` | 어노테이션 완료 이미지 업로드 |
 | `GET` | `/images/{key}` | 저장된 이미지 서빙 |
 
@@ -115,7 +118,7 @@ src/
     api/v1/…            RESTful 라우트 핸들러 (TRD 5)
     page.tsx            캘린더 대시보드
     positions/…         목록 · 신규 · 상세 · 수정
-    tags/               태그 관리
+    tags/               티커 · 태그 관리
     settings/           표시 설정 (Server Action)
   components/
     annotator/          Konva 기반 차트 어노테이션 에디터

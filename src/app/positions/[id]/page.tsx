@@ -89,7 +89,7 @@ export default async function PositionDetailPage({ params }: PageProps<"/positio
               <PencilIcon className="size-4" />
               수정
             </LinkButton>
-            <DeletePositionButton positionId={position.id} />
+            <DeletePositionButton positionId={position.id} ticker={position.ticker} />
           </>
         }
       />

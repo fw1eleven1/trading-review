@@ -93,6 +93,26 @@ export const tags = pgTable(
   ],
 );
 
+/**
+ * 미리 등록해 두는 티커.
+ * 자동완성 후보는 이 목록과 실제 기록에 쓰인 티커의 합집합이라, 여기서 지워도 기록은 그대로 남는다.
+ */
+export const tickers = pgTable(
+  "tickers",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    symbol: varchar("symbol", { length: 50 }).notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true, precision: 6 }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("uq_tickers_user_symbol").on(table.userId, table.symbol),
+    index("idx_tickers_user").on(table.userId),
+  ],
+);
+
 export const positionTags = pgTable(
   "position_tags",
   {
@@ -112,6 +132,11 @@ export const positionTags = pgTable(
 export const usersRelations = relations(users, ({ many }) => ({
   positions: many(positions),
   tags: many(tags),
+  tickers: many(tickers),
+}));
+
+export const tickersRelations = relations(tickers, ({ one }) => ({
+  user: one(users, { fields: [tickers.userId], references: [users.id] }),
 }));
 
 export const positionsRelations = relations(positions, ({ one, many }) => ({
@@ -135,4 +160,5 @@ export type TradeResult = (typeof tradeResult.enumValues)[number];
 
 export type PositionRow = typeof positions.$inferSelect;
 export type TagRow = typeof tags.$inferSelect;
+export type TickerRow = typeof tickers.$inferSelect;
 export type UserRow = typeof users.$inferSelect;

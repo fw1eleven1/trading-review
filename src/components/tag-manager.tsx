@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
+import { ConfirmDialog } from "@/components/confirm-dialog";
 import { AlertIcon, PlusIcon, TagIcon, TrashIcon } from "@/components/icons";
 import { Button, EmptyState } from "@/components/ui";
 import { ApiClientError, apiJson } from "@/lib/api-client";
@@ -16,6 +17,10 @@ export function TagManager({ initialTags }: { initialTags: TagWithUsage[] }) {
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // 삭제 확인 모달의 대상. null 이면 닫힌 상태다.
+  const [target, setTarget] = useState<TagWithUsage | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   const create = async () => {
     const name = draft.trim();
@@ -34,22 +39,20 @@ export function TagManager({ initialTags }: { initialTags: TagWithUsage[] }) {
     }
   };
 
-  const remove = async (tag: TagWithUsage) => {
-    const message =
-      tag.usageCount > 0
-        ? `"${tag.name}" 태그는 거래 ${tag.usageCount}건에 연결되어 있습니다. 삭제하면 해당 연결도 함께 사라집니다. 계속할까요?`
-        : `"${tag.name}" 태그를 삭제할까요?`;
-    if (!window.confirm(message)) return;
-
-    setBusy(true);
+  const remove = async () => {
+    if (!target) return;
+    setDeleting(true);
+    setDeleteError(null);
     try {
-      await apiJson(`/api/v1/tags/${tag.id}`, { method: "DELETE" });
-      setTags((prev) => prev.filter((item) => item.id !== tag.id));
+      await apiJson(`/api/v1/tags/${target.id}`, { method: "DELETE" });
+      setTags((prev) => prev.filter((item) => item.id !== target.id));
+      setTarget(null);
       router.refresh();
     } catch (cause) {
-      setError(cause instanceof ApiClientError ? cause.message : "태그를 삭제하지 못했습니다.");
+      // 모달은 열어 둔 채 사유를 보여준다 — 다시 시도하거나 취소할 수 있다.
+      setDeleteError(cause instanceof ApiClientError ? cause.message : "태그를 삭제하지 못했습니다.");
     } finally {
-      setBusy(false);
+      setDeleting(false);
     }
   };
 
@@ -109,8 +112,8 @@ export function TagManager({ initialTags }: { initialTags: TagWithUsage[] }) {
                   <span className="num text-xs text-muted">{tag.usageCount}건</span>
                   <button
                     type="button"
-                    onClick={() => void remove(tag)}
-                    disabled={busy}
+                    onClick={() => setTarget(tag)}
+                    disabled={busy || deleting}
                     aria-label={`${tag.name} 태그 삭제`}
                     className="grid size-7 place-items-center rounded-md text-muted/50 transition-colors duration-200 hover:bg-loss-soft/40 hover:text-loss disabled:opacity-40 sm:opacity-0 sm:group-hover:opacity-100"
                   >
@@ -122,6 +125,30 @@ export function TagManager({ initialTags }: { initialTags: TagWithUsage[] }) {
           </ul>
         </div>
       )}
+
+      <ConfirmDialog
+        open={target !== null}
+        title="이 태그를 삭제할까요?"
+        description={
+          target ? (
+            <>
+              <span className="text-foreground">{target.name}</span> 태그를 삭제합니다.{" "}
+              {target.usageCount > 0
+                ? `거래 ${target.usageCount}건에 연결되어 있고, 삭제하면 그 연결도 함께 사라집니다. 거래 기록 자체는 남습니다.`
+                : "아직 연결된 거래는 없습니다."}
+            </>
+          ) : null
+        }
+        confirmLabel="삭제"
+        pendingLabel="삭제 중…"
+        pending={deleting}
+        error={deleteError}
+        onConfirm={() => void remove()}
+        onClose={() => {
+          setTarget(null);
+          setDeleteError(null);
+        }}
+      />
     </div>
   );
 }

@@ -4,9 +4,10 @@ import { PositionForm } from "@/components/position-form";
 import { PageHeader } from "@/components/ui";
 import { ApiError } from "@/server/http";
 import { getCurrentUserId } from "@/server/current-user";
-import { getPosition, listTickers } from "@/server/positions";
+import { getPosition } from "@/server/positions";
 import { getSettings } from "@/server/settings";
 import { listTags } from "@/server/tags";
+import { listTickerSymbols } from "@/server/tickers";
 
 export const dynamic = "force-dynamic";
 
@@ -22,7 +23,7 @@ export default async function EditPositionPage({ params }: PageProps<"/positions
     throw error;
   }
 
-  const [tags, tickers, settings] = await Promise.all([listTags(userId), listTickers(userId), getSettings()]);
+  const [tags, tickers, settings] = await Promise.all([listTags(userId), listTickerSymbols(userId), getSettings()]);
 
   return (
     <div>
