@@ -1,26 +1,252 @@
 @import "tailwindcss";
 
+/*
+ * Trading Review — "Terminal Ledger" 다크 테마.
+ *
+ * 색 규칙
+ *  - 파랑/빨강(win/loss)은 오직 손익 데이터에만 쓴다. PRD 명시(수익=파랑, 손실=빨강).
+ *  - 인터랙션(버튼·포커스·링크)은 단일 액센트(teal) 하나만 쓴다. 데이터 색과 절대 섞지 않는다.
+ */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #0a0d13;
+  --surface: #10141c;
+  --surface-2: #161c27;
+  --surface-3: #1d2431;
+  --border: #212939;
+  --border-strong: #2d3749;
+  --foreground: #e9eef7;
+  --muted: #8894a8;
+  --muted-strong: #a7b2c4;
+
+  --win: #4c8dff;
+  --win-soft: #16294d;
+  --loss: #f4525f;
+  --loss-soft: #43161c;
+  --draw: #94a3b8;
+  --open: #efa73c;
+  --open-soft: #3a2a0e;
+  --accent: #2fd4c0;
+  --accent-soft: #0f2f2d;
+
+  --radius-panel: 0.875rem;
 }
 
 @theme inline {
   --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-muted: var(--muted);
+  --color-muted-strong: var(--muted-strong);
+  --color-win: var(--win);
+  --color-win-soft: var(--win-soft);
+  --color-loss: var(--loss);
+  --color-loss-soft: var(--loss-soft);
+  --color-draw: var(--draw);
+  --color-open: var(--open);
+  --color-open-soft: var(--open-soft);
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+
+  --font-sans: "Pretendard Variable", Pretendard, var(--font-geist-sans), system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, "SF Mono", monospace;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+* {
+  border-color: var(--border);
+}
+
+html {
+  color-scheme: dark;
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  /* 한글은 단어 중간에서 끊기지 않게 */
+  word-break: keep-all;
+}
+
+::selection {
+  background: color-mix(in oklab, var(--accent) 28%, transparent);
+  color: var(--foreground);
+}
+
+:focus-visible {
+  outline: 2px solid color-mix(in oklab, var(--accent) 70%, transparent);
+  outline-offset: 2px;
+}
+
+/*
+ * 차트 그리드 배경.
+ * 스크롤 컨테이너가 아닌 고정 레이어에만 그려 리페인트 비용을 없앤다.
+ */
+.app-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image:
+    linear-gradient(to right, color-mix(in oklab, var(--border) 55%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in oklab, var(--border) 55%, transparent) 1px, transparent 1px);
+  background-size: 72px 72px;
+  -webkit-mask-image: radial-gradient(ellipse 110% 85% at 50% -5%, #000 20%, transparent 78%);
+  mask-image: radial-gradient(ellipse 110% 85% at 50% -5%, #000 20%, transparent 78%);
+}
+
+.app-backdrop::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 60% 45% at 50% -12%, color-mix(in oklab, var(--accent) 9%, transparent), transparent 70%);
+}
+
+/* 숫자는 자릿수가 흔들리지 않도록 항상 tabular */
+.num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "zero" 1;
+}
+
+/* 섹션 라벨 — 터미널 헤더 톤 */
+.eyebrow {
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: color-mix(in oklab, var(--muted) 85%, transparent);
+}
+
+@utility card {
+  background: color-mix(in oklab, var(--surface) 88%, transparent);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-panel);
+  box-shadow:
+    inset 0 1px 0 color-mix(in oklab, #ffffff 4%, transparent),
+    0 18px 40px -28px rgb(0 0 0 / 0.9);
+}
+
+@utility field {
+  width: 100%;
+  /* flex 컨테이너 안에서 형제 요소를 밀어내지 않도록 */
+  min-width: 0;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  font-size: 0.875rem;
+  color: var(--foreground);
+  outline: none;
+  transition:
+    border-color 0.18s cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 0.18s cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.field:hover:not(:focus) {
+  border-color: var(--border-strong);
+}
+
+.field:focus {
+  border-color: color-mix(in oklab, var(--accent) 65%, transparent);
+  background: var(--surface-3);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--accent) 14%, transparent);
+  outline: none;
+}
+
+.field::placeholder {
+  color: color-mix(in oklab, var(--muted) 60%, transparent);
+}
+
+select.field {
+  appearance: none;
+  padding-right: 1.75rem;
+  background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%),
+    linear-gradient(135deg, var(--muted) 50%, transparent 50%);
+  background-position: calc(100% - 15px) 55%, calc(100% - 10px) 55%;
+  background-size: 5px 5px, 5px 5px;
+  background-repeat: no-repeat;
+}
+
+input[type="datetime-local"]::-webkit-calendar-picker-indicator,
+input[type="date"]::-webkit-calendar-picker-indicator {
+  filter: invert(0.62);
+  cursor: pointer;
+}
+
+/* 로딩 — 원형 스피너 대신 레이아웃과 같은 골격 + 셰이머 */
+.skeleton {
+  position: relative;
+  overflow: hidden;
+  background: var(--surface-2);
+  border-radius: 0.5rem;
+}
+
+.skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in oklab, var(--foreground) 7%, transparent),
+    transparent
+  );
+  animation: shimmer 1.6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+@keyframes shimmer {
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+/* 진입 애니메이션 — transform/opacity 만 사용 */
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.rise {
+  animation: rise 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation-delay: calc(var(--i, 0) * 45ms);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rise,
+  .skeleton::after {
+    animation: none;
+  }
+  .rise {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--surface-3);
+  border-radius: 999px;
+  border: 2px solid var(--background);
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--border-strong);
 }
