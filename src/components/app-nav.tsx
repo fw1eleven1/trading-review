@@ -17,10 +17,15 @@ const LINKS = [
 /** 로그인·회원가입 화면은 네비게이션 없이 폼만 보여준다. */
 const BARE_ROUTES = ["/login", "/signup"];
 
+/** 공유 링크는 로그인하지 않은 사람도 열기 때문에 앱 메뉴를 보여주지 않는다. */
+const BARE_PREFIXES = ["/share/"];
+
 export function AppNav({ userSlot }: { userSlot?: ReactNode }) {
   const pathname = usePathname();
 
-  if (BARE_ROUTES.includes(pathname)) return null;
+  if (BARE_ROUTES.includes(pathname) || BARE_PREFIXES.some((prefix) => pathname.startsWith(prefix))) {
+    return null;
+  }
 
   return (
     <header className="sticky top-0 z-30 border-b border-border/80 bg-background/80 backdrop-blur-xl">

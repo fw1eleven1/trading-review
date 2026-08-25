@@ -1,5 +1,6 @@
 import type { PositionRow } from "@/db/schema";
 import { AMOUNT_SCALE, LEVERAGE_SCALE, RATE_SCALE, quantize } from "@/lib/decimal";
+import { toSharePath } from "@/lib/share";
 import type { PositionDto } from "@/server/dto";
 
 /**
@@ -37,6 +38,13 @@ export function toPositionDto(position: PositionWithTags): PositionDto {
     entryMemo: position.entryMemo,
     exitMemo: position.exitMemo,
     tags: position.tags.map(({ tag }) => ({ id: tag.id, name: tag.name })),
+    share: position.shareToken
+      ? {
+          token: position.shareToken,
+          path: toSharePath(position.shareToken),
+          hideAmount: position.shareHideAmount,
+        }
+      : null,
     createdAt: position.createdAt.toISOString(),
     updatedAt: position.updatedAt.toISOString(),
   };

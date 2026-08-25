@@ -34,8 +34,18 @@ export interface PositionDto {
   entryMemo: string | null;
   exitMemo: string | null;
   tags: TagDto[];
+  /** 공개 공유 링크 정보. null 이면 공유 중이 아니다. */
+  share: ShareDto | null;
   createdAt: string;
   updatedAt: string;
+}
+
+/** 공개 공유 링크 — 절대 URL 은 호스트를 아는 브라우저에서 조립한다. */
+export interface ShareDto {
+  token: string;
+  path: string;
+  /** 공유 화면에서 손익금을 감추고 수익률만 보여줄지 */
+  hideAmount: boolean;
 }
 
 export interface CalendarDayDto {

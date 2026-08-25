@@ -87,6 +87,11 @@ export const updatePositionSchema = z.object({
   exitMemo: z.string().trim().max(5000).nullable().optional(),
 });
 
+export const shareOptionsSchema = z.object({
+  /** 공유 화면에서 손익금을 감추고 수익률만 보여줄지 */
+  hideAmount: z.boolean().default(false),
+});
+
 export const createTickerSchema = z.object({
   // 기록의 ticker 필드와 같은 규칙이어야 자동완성 후보와 실제 값이 어긋나지 않는다.
   symbol: z.string().trim().min(1, "티커를 입력하세요.").max(50).toUpperCase(),
@@ -144,6 +149,7 @@ export const loginSchema = z.object({
 export type CreatePositionInput = z.infer<typeof createPositionSchema>;
 export type ClosePositionInput = z.infer<typeof closePositionSchema>;
 export type UpdatePositionInput = z.infer<typeof updatePositionSchema>;
+export type ShareOptionsInput = z.infer<typeof shareOptionsSchema>;
 export type CreateTickerInput = z.infer<typeof createTickerSchema>;
 export type ListPositionsInput = z.infer<typeof listPositionsSchema>;
 export type SignupInput = z.infer<typeof signupSchema>;

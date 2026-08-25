@@ -1,5 +1,6 @@
 import { relations } from "drizzle-orm";
 import {
+  boolean,
   index,
   numeric,
   pgEnum,
@@ -63,6 +64,12 @@ export const positions = pgTable(
     entryMemo: text("memo"),
     exitMemo: text("exit_memo"),
 
+    // 공개 공유 링크. 토큰이 있는 동안만 /share/{token} 이 로그인 없이 열린다.
+    shareToken: varchar("share_token", { length: 64 }),
+    // 공유 화면에서 손익금을 감출지 (링크를 만들 때 선택). 수익률은 항상 보여준다.
+    shareHideAmount: boolean("share_hide_amount").notNull().default(false),
+    sharedAt: timestamp("shared_at", { withTimezone: true, precision: 6 }),
+
     createdAt: timestamp("created_at", { withTimezone: true, precision: 6 }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true, precision: 6 })
       .notNull()
@@ -74,6 +81,8 @@ export const positions = pgTable(
     index("idx_positions_user_exit").on(table.userId, table.exitAt, table.status),
     index("idx_positions_user_entry").on(table.userId, table.entryAt),
     index("idx_positions_user_ticker").on(table.userId, table.ticker),
+    // 토큰 단건 조회 경로. NULL 은 유니크 제약에 걸리지 않으므로 미공유 행은 얼마든지 공존한다.
+    uniqueIndex("uq_positions_share_token").on(table.shareToken),
   ],
 );
 

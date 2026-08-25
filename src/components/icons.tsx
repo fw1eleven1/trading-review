@@ -198,6 +198,36 @@ export function PercentIcon(props: IconProps) {
   );
 }
 
+/** 공유 — 밖으로 나가는 화살표가 달린 상자 */
+export function ShareIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M4 13v5.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V13" />
+      <path d="M12 15V4" />
+      <path d="m8.5 7.5 3.5-3.5 3.5 3.5" />
+    </Icon>
+  );
+}
+
+/** 링크 복사 — 겹친 사각형 */
+export function CopyIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <rect x="9" y="9" width="11" height="11" rx="2" />
+      <path d="M15 5.5A1.5 1.5 0 0 0 13.5 4H6a2 2 0 0 0-2 2v7.5A1.5 1.5 0 0 0 5.5 15" />
+    </Icon>
+  );
+}
+
+/** 완료 체크 */
+export function CheckIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="m5 12.5 4.5 4.5L19 7" />
+    </Icon>
+  );
+}
+
 /** 로그아웃 — 문 밖으로 나가는 화살표 */
 export function LogOutIcon(props: IconProps) {
   return (

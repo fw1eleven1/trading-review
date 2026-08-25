@@ -34,7 +34,8 @@ export default function proxy(request: NextRequest) {
 export const config = {
   matcher: [
     // API 는 리다이렉트 대신 401 JSON 으로 응답해야 하므로 제외한다.
+    // /share 는 로그인 없이 여는 공개 링크라 여기서 걸러내면 안 된다.
     // 정적 자산까지 막으면 로그인 화면의 CSS/JS 가 함께 차단된다.
-    "/((?!api|_next/static|_next/image|favicon.ico).*)",
+    "/((?!api|share|_next/static|_next/image|favicon.ico).*)",
   ],
 };
